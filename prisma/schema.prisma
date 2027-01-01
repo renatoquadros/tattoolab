@@ -1,0 +1,100 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"  
+}
+
+model User {
+  id           String   @id @default(cuid())
+  firstName    String
+  lastName     String
+  username     String   @unique
+  email        String   @unique
+  passwordHash String
+  birthDate    DateTime
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  savedTattoos SavedTattoo[]
+  sessions     Session[]
+  accounts     Account[]
+
+  @@map("users")
+}
+
+model SavedTattoo {
+  id             String   @id @default(cuid())
+  userId         String
+  imageUrl       String
+  thumbnailUrl   String?
+  sourceProvider String
+  sourceId       String
+  category       String?
+  style          String?
+  art            String?
+  keyword        String?
+
+  bodyPart     String?
+  posX         Float?
+  posY         Float?
+  scale        Float?
+  rotation     Float?
+  compositeUrl String?
+
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, sourceProvider, sourceId, bodyPart])
+  @@index([userId])
+  @@map("saved_tattoos")
+}
+
+model CuratedTattoo {
+  id           String   @id @default(cuid())
+  imageUrl     String
+  thumbnailUrl String
+  category     String
+  style        String?
+  art          String?
+  tags         String[]
+  authorName   String?
+  authorUrl    String?
+  createdAt    DateTime @default(now())
+
+  @@index([category])
+  @@map("curated_tattoos")
+}
+
+// --- Modelos padrão do Auth.js (NextAuth v5) ---
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@map("accounts")
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
